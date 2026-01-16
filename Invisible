@@ -1,0 +1,52 @@
+-- ServerScriptService script
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local remoteEvent = ReplicatedStorage:WaitForChild("ToggleInvisibility")
+
+remoteEvent.OnServerEvent:Connect(function(player, isInvisible)
+    local character = player.Character
+    if not character then return end
+
+    local transparencyValue = isInvisible and 1 or 0
+
+    for _, part in pairs(character:GetDescendants()) do
+        if part:IsA("BasePart") or part:IsA("Decal") then
+            -- We don't hide the HumanoidRootPart as it's usually already invisible
+            if part.Name ~= "HumanoidRootPart" then
+                part.Transparency = transparencyValue
+            end
+        end
+    end
+
+-- StarterCharacterScripts LocalScript
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local UserInputService = game:GetService("UserInputService")
+
+local remoteEvent = ReplicatedStorage:WaitForChild("ToggleInvisibility")
+local character = script.Parent
+local isInvisible = false
+
+local function toggleStealth()
+    isInvisible = not isInvisible
+    
+    -- 1. Tell the server to make us invisible to others
+    remoteEvent:FireServer(isInvisible)
+    
+    -- 2. Wait a tiny bit for the server to update, then force local visibility
+    task.wait(0.1) 
+    
+    for _, part in pairs(character:GetDescendants()) do
+        if part:IsA("BasePart") or part:IsA("Decal") then
+            if part.Name ~= "HumanoidRootPart" then
+                -- On your screen, you are always visible (Transparency 0)
+                part.Transparency = 0 
+            end
+        end
+    end
+end
+
+-- Toggle with the "G" key
+UserInputService.InputBegan:Connect(function(input, processed)
+    if not processed and input.KeyCode == Enum.KeyCode.G then
+        toggleStealth()
+    end
+end)
